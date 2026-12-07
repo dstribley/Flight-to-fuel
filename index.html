@@ -211,6 +211,8 @@
   #giftTag { display: inline-block; margin: 18px auto 22px; padding: 14px 20px; background: #FFE9B0; color: #081838; border: 4px solid #FFC20E; box-shadow: 5px 5px 0 #000; font-family: var(--px); font-size: 12px; line-height: 2.1; text-align: left; transform: rotate(-2deg); }
   #giftTap { font-family: var(--px); font-size: 11px; color: #FFC20E; animation: giftBlink 1s steps(2) infinite; text-shadow: 2px 2px 0 #000; }
   @keyframes giftBlink { 50% { opacity: 0.15; } }
+  #introStage { position: absolute; inset: 0; overflow: hidden; display: none; pointer-events: none; }
+  @media (min-aspect-ratio: 3/4) { #introStage { inset: auto; left: 50%; top: 50%; height: 100vh; width: calc(100vh * 0.6667); transform: translate(-50%, -50%); } }
   #introVid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; background: #040b1c; }
   #introText { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 9%); text-align: center; font-family: var(--px); opacity: 0; transition: opacity .8s ease; display: none; pointer-events: none; }
   #introText.show { opacity: 1; }
@@ -229,8 +231,10 @@
     <div id="giftTag">TO: <span id="giftTo"></span><br>FROM: <span id="giftFrom"></span></div>
     <div id="giftTap">TAP TO OPEN</div>
   </div>
+  <div id="introStage">
   <video id="introVid" playsinline webkit-playsinline preload="auto" src="intro.mp4"></video>
   <div id="introText"><div class="l1">HAPPY CHRISTMAS</div><div class="l2" id="introName"></div><div class="l3" id="introFrom"></div></div>
+  </div>
   <button id="introSkip" type="button">SKIP ▶</button>
 </div>
 <canvas id="c"></canvas>
@@ -1710,7 +1714,7 @@ function drawEnemy(ctx, spr, t, lx, ly) { var fn = ENEMY_DRAW[spr] || ENEMY_DRAW
       var fk2 = LEVEL.variant === "tk" ? "tk5" : "sg5";
       if (A.at[fk2] === undefined) sgPush(fk2);
       var tg2 = (A.at[fk2] * u + G.th - H) / u;
-      if (A.c < tg2) A.c = Math.min(tg2, A.c + (300 * dt) / u);
+      if (A.c < tg2) A.c = Math.min(tg2, A.c + (300 * dt) / ADEL_REF);
       else if (A.finCb) { var cb2 = A.finCb; A.finCb = null; cb2(); }
       return;
     }
@@ -1720,7 +1724,7 @@ function drawEnemy(ctx, spr, t, lx, ly) { var fn = ENEMY_DRAW[spr] || ENEMY_DRAW
     if (A.at[fk] !== undefined) { tgt = (A.at[fk] * u + G.th - H) / u; if (A.c >= tgt) tf = 0; }
     else if (zone && A.at[zone] !== undefined) { var hov = (A.at[zone] * u + G.th / 2 - H * 0.55) / u; if (A.c >= hov) tf = 0.05; }
     A.k += (tf - A.k) * Math.min(1, dt * 3);
-    A.c += (dist / u) * A.k;
+    A.c += (dist / ADEL_REF) * A.k;
     if (tgt !== null && A.c > tgt) A.c = tgt;
     sgEnsure(G);
   }
@@ -3764,6 +3768,7 @@ function drawEnemy(ctx, spr, t, lx, ly) { var fn = ENEMY_DRAW[spr] || ENEMY_DRAW
 
   // ===== v16 Adelaide world: forest > city > plant > airport, built from the art tiles =====
   function adelReset() { adel = (LEVEL && (LEVEL.variant === "sg" || LEVEL.variant === "tk")) ? { mode: "sg", c: 0, k: 1, segs: [{ k: (LEVEL.variant === "tk" ? "tk1" : "sg1"), flip: false }], cnt: (LEVEL.variant === "tk" ? { tk1: 1 } : { sg1: 1 }), at: (LEVEL.variant === "tk" ? { tk1: 0 } : { sg1: 0 }), done: false } : (LEVEL && LEVEL.variant === "adel") ? { c: 0, k: 1, segs: [{ k: "forest", flip: false }], fN: 1, cityN: 0, cityAt: -1, plantAt: -1, airAt: -1, fin: false, finCb: null } : null; }
+  var ADEL_REF = 529; // tile-units per second are measured against a phone-sized tile, so a laptop takes the same time as a phone
   function adelGeo() { var tw = Math.min(W, 620), th = Math.round(tw * 1.5); return { tw: tw, th: th, ov: 56, u: th - 56, x0: Math.round((W - tw) / 2) }; }
   // journey: forest (supply) > city (offtake, planning panel) > plant (build + start-up) > airport (finish)
   function adelNext() {
@@ -3799,7 +3804,7 @@ function drawEnemy(ctx, spr, t, lx, ly) { var fn = ENEMY_DRAW[spr] || ENEMY_DRAW
     if (A.fin && A.airAt >= 0) {
       // boss beaten: fly on to the airport, level ends when you get there
       var tgt = (A.airAt * u + G.th - H) / u;
-      if (A.c < tgt) A.c = Math.min(tgt, A.c + (300 * dt) / u);
+      if (A.c < tgt) A.c = Math.min(tgt, A.c + (300 * dt) / ADEL_REF);
       else if (A.finCb) { var cb = A.finCb; A.finCb = null; cb(); }
     } else {
       // the ground only stops for the two boss fights; between them it keeps flowing
@@ -3810,7 +3815,7 @@ function drawEnemy(ctx, spr, t, lx, ly) { var fn = ENEMY_DRAW[spr] || ENEMY_DRAW
       var tf = 1;
       if (hovIdx >= 0) { var hov = (hovIdx * u + G.th / 2 - H * 0.55) / u; if (A.c >= hov) tf = 0.05; }
       A.k += (tf - A.k) * Math.min(1, dt * 3);
-      A.c += (dist / u) * A.k;
+      A.c += (dist / ADEL_REF) * A.k;
     }
     adelEnsure(G);
   }
@@ -4913,12 +4918,12 @@ function drawEnemy(ctx, spr, t, lx, ly) { var fn = ENEMY_DRAW[spr] || ENEMY_DRAW
     function reset() {
       started = false; finished = false; clearTimeout(guard);
       el.classList.remove("out"); el.style.display = "flex";
-      $("giftScreen").style.display = "block"; vid.style.display = "none"; txt.style.display = "none"; txt.classList.remove("show"); $("introSkip").style.display = "none";
+      $("giftScreen").style.display = "block"; $("introStage").style.display = "none"; vid.style.display = "none"; txt.style.display = "none"; txt.classList.remove("show"); $("introSkip").style.display = "none";
       try { vid.currentTime = 0; } catch (e) {}
     }
     function play() {
       if (started) return; started = true;
-      $("giftScreen").style.display = "none"; vid.style.display = "block"; txt.style.display = "block"; $("introSkip").style.display = "block";
+      $("giftScreen").style.display = "none"; $("introStage").style.display = "block"; vid.style.display = "block"; txt.style.display = "block"; $("introSkip").style.display = "block";
       guard = setTimeout(function () { if (vid.currentTime < 0.2) fail(); }, 7000);
       var p; try { p = vid.play(); } catch (e) { fail(); return; }
       if (p && p.catch) p.catch(function () { fail(); });
