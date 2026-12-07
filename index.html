@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -4897,6 +4897,13 @@ function drawEnemy(ctx, spr, t, lx, ly) { var fn = ENEMY_DRAW[spr] || ENEMY_DRAW
     draw();
     requestAnimationFrame(frame);
   }
+
+  // ---------- no accidental zoom on iPhone (two-thumb play looks like a pinch) ----------
+  ["gesturestart", "gesturechange", "gestureend"].forEach(function (g) { document.addEventListener(g, function (e) { e.preventDefault(); }, { passive: false }); });
+  document.addEventListener("touchmove", function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  var lastTouchEnd = 0;
+  document.addEventListener("touchend", function (e) { var n = Date.now(); if (n - lastTouchEnd < 350 && e.target && e.target.tagName !== "INPUT") e.preventDefault(); lastTouchEnd = n; }, { passive: false });
+  document.addEventListener("dblclick", function (e) { e.preventDefault(); });
 
   // ---------- christmas intro (one switch: INTRO.on) ----------
   var INTRO = { on: true, to: "FINN", from: "STRIBS", textAt: 9.2, holdAfter: 1.4 };
