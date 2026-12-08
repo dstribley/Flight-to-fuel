@@ -256,7 +256,7 @@
     <h1><span>FLIGHT</span><span>TO FUEL</span></h1>
     
     <div class="hero-gap"></div>
-    <button class="go blink" id="startBtn2" type="button">PRESS START</button>
+    <button class="go blink" id="startBtn2" type="button">SELECT YOUR PILOT ▼</button>
     <p class="hero-hint">PILOT <b id="heroPilot">FINN</b><br>▼ PICK PILOT · PLANE · LEVEL BELOW ▼</p>
     </section>
     <div class="setup">
@@ -274,7 +274,7 @@
     <button id="tiltTitle" type="button">📱 CONTROL: TOUCH</button>
     <div id="tiltMsg"></div>
     <button id="introReplay" type="button">🎁 REPLAY INTRO</button>
-    <div id="buildTag">BUILD 27 · 9 DEC</div>
+    <div id="buildTag">BUILD 28 · 9 DEC</div>
     <div class="legend">
       <div><span class="sw-shoot"><i>🦈</i>SHOOT</span></div>
       <div><span class="sw-grab">📄</span> GRAB</div>
@@ -4975,7 +4975,7 @@ function drawEnemy(ctx, spr, t, lx, ly) { var fn = ENEMY_DRAW[spr] || ENEMY_DRAW
   })();
 
   $("startBtn").addEventListener("click", startFromTitle);
-  $("startBtn2").addEventListener("click", startFromTitle);
+  $("startBtn2").addEventListener("click", function () { var t = document.querySelector(".setup"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); });
   $("briefGo").addEventListener("click", startFromTitle);
   $("briefBack").addEventListener("click", function () { closeBrief(); $("title").classList.remove("hidden"); });
   buildPowers();
