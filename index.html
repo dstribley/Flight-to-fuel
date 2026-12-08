@@ -220,6 +220,16 @@
   #introText .l2 { font-size: 34px; color: #FFC20E; text-shadow: 4px 4px 0 #000, 0 0 18px #ff9d00; margin-bottom: 16px; }
   #introText .l3 { font-size: 11px; color: #7fe8ff; text-shadow: 2px 2px 0 #000; }
   #introSkip { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 14px); right: 14px; font-family: var(--px); font-size: 9px; padding: 10px 12px; background: rgba(8,24,56,.7); color: #fff; border: 3px solid #fff; box-shadow: 3px 3px 0 #000; border-radius: 0; cursor: pointer; display: none; }
+  #finale { position: fixed; inset: 0; z-index: 480; background: #040b1c; display: none; align-items: center; justify-content: center; overflow: hidden; transition: opacity .7s ease; }
+  #finale.out { opacity: 0; pointer-events: none; }
+  #finaleStage { position: absolute; inset: 0; overflow: hidden; }
+  @media (min-aspect-ratio: 3/4) { #finaleStage { inset: auto; left: 50%; top: 50%; height: 100vh; width: calc(100vh * 0.6667); transform: translate(-50%, -50%); } }
+  #finaleVid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #040b1c; }
+  #finaleText { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 9%); text-align: center; font-family: var(--px); opacity: 0; transition: opacity .8s ease; pointer-events: none; }
+  #finaleText.show { opacity: 1; }
+  #finaleText .l1 { font-size: 13px; color: #fff; text-shadow: 3px 3px 0 #000; margin-bottom: 12px; }
+  #finaleText .l2 { font-size: 26px; line-height: 1.3; color: #FFC20E; text-shadow: 4px 4px 0 #000, 0 0 18px #ff9d00; }
+  #finaleSkip { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 14px); right: 14px; font-family: var(--px); font-size: 9px; padding: 10px 12px; background: rgba(8,24,56,.7); color: #fff; border: 3px solid #fff; box-shadow: 3px 3px 0 #000; border-radius: 0; cursor: pointer; z-index: 2; }
   #introReplay { display: block; margin: 6px auto 10px; font-family: var(--px); font-size: 8px; padding: 10px 14px; background: var(--navy-deep); color: #FFC20E; border: 3px solid #FFC20E; box-shadow: 3px 3px 0 #000; border-radius: 0; cursor: pointer; }
   #zoomWarn { position: fixed; left: 10px; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 70px); z-index: 450; display: none; padding: 12px 14px; background: #FFE9B0; color: #081838; border: 4px solid #FFC20E; box-shadow: 4px 4px 0 #000; font-family: var(--px); font-size: 9px; line-height: 1.7; text-align: center; }
   #buildTag { text-align: center; font-family: var(--px); font-size: 7px; color: #7fa0c8; opacity: .8; margin: 4px 0 10px; }
@@ -227,6 +237,13 @@
 </head>
 <body class="menu">
 <div id="zoomWarn" role="alert">THE SCREEN LOOKS ZOOMED IN.<br>TAP THE ICON AT THE LEFT OF THE ADDRESS BAR, THEN SET ZOOM TO 100%.</div>
+<div id="finale">
+  <div id="finaleStage">
+    <video id="finaleVid" playsinline webkit-playsinline preload="none" src="ending.mp4"></video>
+    <div id="finaleText"><div class="l1">TOKYO HUB OPEN</div><div class="l2">MISSION<br>COMPLETE!</div></div>
+  </div>
+  <button id="finaleSkip" type="button">SKIP ▶▶</button>
+</div>
 <div id="intro">
   <div id="giftScreen">
     <img id="giftLogo" alt="HAMR Energy">
@@ -274,7 +291,7 @@
     <button id="tiltTitle" type="button">📱 CONTROL: TOUCH</button>
     <div id="tiltMsg"></div>
     <button id="introReplay" type="button">🎁 REPLAY INTRO</button>
-    <div id="buildTag">BUILD 28 · 9 DEC</div>
+    <div id="buildTag">BUILD 29 · 9 DEC</div>
     <div class="legend">
       <div><span class="sw-shoot"><i>🦈</i>SHOOT</span></div>
       <div><span class="sw-grab">📄</span> GRAB</div>
@@ -2016,6 +2033,33 @@ function drawEnemy(ctx, spr, t, lx, ly) { var fn = ENEMY_DRAW[spr] || ENEMY_DRAW
     $("over").classList.remove("hidden");
   }
 
+  // ===== final success video (plays once after the last level, then the Christmas card) =====
+  var FINALE = { on: true, textAt: 9.3 };
+  function playFinale(next) {
+    var el = $("finale"), vid = $("finaleVid"), txt = $("finaleText"), over = false, guard = null;
+    if (!FINALE.on) { next(); return; }
+    function end(failed) {
+      if (over) return; over = true; clearTimeout(guard);
+      try { vid.pause(); } catch (e) {}
+      el.classList.add("out"); setTimeout(function () { el.style.display = "none"; }, 750);
+      next();
+    }
+    txt.classList.remove("show"); el.classList.remove("out"); el.style.display = "flex";
+    try { vid.currentTime = 0; } catch (e) {}
+    vid.muted = false;
+    vid.ontimeupdate = function () { if (vid.currentTime >= FINALE.textAt) txt.classList.add("show"); };
+    vid.onended = function () { txt.classList.add("show"); setTimeout(end, 1800); };
+    vid.onerror = function () { end(true); };
+    $("finaleSkip").onclick = function () { end(); };
+    guard = setTimeout(function () { if (vid.currentTime < 0.2) end(true); }, 7000);
+    var pr; try { pr = vid.play(); } catch (e) { end(true); return; }
+    if (pr && pr.catch) pr.catch(function () {
+      vid.muted = true; var p2; try { p2 = vid.play(); } catch (e) { end(true); return; }
+      if (p2 && p2.catch) p2.catch(function () { end(true); });
+    });
+  }
+  window.__finale = function () { playFinale(function () { $("xmas").classList.remove("hidden"); }); };
+
   function finishLevel() {
     stopMusic();
     state = "won"; setMenu(true);
@@ -2028,8 +2072,7 @@ function drawEnemy(ctx, spr, t, lx, ly) { var fn = ENEMY_DRAW[spr] || ENEMY_DRAW
       $("xmScore").textContent = pilotName(pilot) + " scored " + fmt(score) + " on " + D.label + " in the " + PLANES[plane].name + ".";
       $("xmBest").textContent = bestLine();
       snow = []; for (var sn = 0; sn < 70; sn++) snow.push({ x: Math.random() * W, y: Math.random() * H, v: 25 + Math.random() * 50, r: 1.5 + Math.random() * 2.5, ph: Math.random() * 6 });
-      sfx("jingle");
-      $("xmas").classList.remove("hidden");
+      playFinale(function () { sfx("jingle"); $("xmas").classList.remove("hidden"); });
       return;
     } else {
       $("winTitle").innerHTML = "<b>" + LEVEL.name + "</b> complete!";
