@@ -274,7 +274,7 @@
     <button id="tiltTitle" type="button">📱 CONTROL: TOUCH</button>
     <div id="tiltMsg"></div>
     <button id="introReplay" type="button">🎁 REPLAY INTRO</button>
-    <div id="buildTag">BUILD 26 · 8 DEC</div>
+    <div id="buildTag">BUILD 27 · 9 DEC</div>
     <div class="legend">
       <div><span class="sw-shoot"><i>🦈</i>SHOOT</span></div>
       <div><span class="sw-grab">📄</span> GRAB</div>
@@ -4933,12 +4933,13 @@ function drawEnemy(ctx, spr, t, lx, ly) { var fn = ENEMY_DRAW[spr] || ENEMY_DRAW
   document.addEventListener("dblclick", function (e) { e.preventDefault(); });
 
   // ---------- christmas intro (one switch: INTRO.on) ----------
-  var INTRO = { on: true, to: "FINN", from: "STRIBS", textAt: 9.2, holdAfter: 1.4 };
+  var INTRO = { on: true, to: "FINN", from: "", textAt: 9.2, holdAfter: 1.4 };
   (function introInit() {
     var el = $("intro"), vid = $("introVid"), txt = $("introText"), started = false, finished = false, guard = null;
     $("giftLogo").src = (document.querySelector(".logo-full") || {}).src || "";
     $("giftTo").textContent = INTRO.to; $("giftFrom").textContent = INTRO.from;
-    $("introName").textContent = INTRO.to + "!"; $("introFrom").textContent = "FROM " + INTRO.from;
+    if (!INTRO.from) { $("giftFrom").parentNode.innerHTML = "TO: " + INTRO.to + "<br>FROM: ???"; }
+    $("introName").textContent = INTRO.to + "!"; $("introFrom").textContent = INTRO.from ? "FROM " + INTRO.from : "";
     function seen() { try { return localStorage.getItem("hamrIntroSeen") === "1"; } catch (e) { return false; } }
     function mark() { try { localStorage.setItem("hamrIntroSeen", "1"); } catch (e) {} }
     function hide() { el.style.display = "none"; }
